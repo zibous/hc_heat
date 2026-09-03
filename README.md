@@ -359,3 +359,12 @@ SQLite in `data/heating.db`. Eine Zeile pro Zyklus (alle 60s).
 - Automatisches Backup beim Start (`heating.db.bak`)
 - Automatischer Cleanup: Daten älter als 2 Jahre werden gelöscht
 - Separate DB für Simulate: `heating_sim.db`
+
+> [!IMPORTANT]
+> **Lizenz & Kommerzielle Nutzung (Commercial Use)**
+> Dieses Projekt ist für die **private, nicht-kommerzielle Nutzung** sowie für Fehlerkorrekturen (Pull Requests) völlig kostenlos. 
+> 
+> 🚫 **Eine kommerzielle Nutzung ist strikt untersagt.** 
+> Wenn Sie diesen Code geschäftlich, in einem Unternehmen oder für ein monetarisiertes Projekt nutzen möchten, benötigen Sie eine separate Lizenz.
+> 
+> 📧 **Kontakt für kommerzielle Lizenzen:** peter.siebler@gmail.com
