@@ -1,0 +1,87 @@
+
+# 1. Schalter zum Ein- und Ausschalten (inkl. Status-Abfrage)
+# {
+#   "circuit": "dhw",
+#   "bool": false,
+#   "index": 0,
+#   "value": "aus",
+#   "type": "boolean",
+#   "readable": true,
+#   "writeable": true,
+#   "visible": true
+# }
+switch:   
+  - platform: rest
+    name: "WWK Desinfizieren"
+    host: 10.1.1.147
+    method: POST
+    state_resource: "http://10.1.1.147/api/thermostat/dhw.disinfecting"
+    value_template: >
+      {{ 'on' if value_json.value == 'ein' or value_json.bool == true else 'off' }}
+    body_on:  '{"value":"on"}'
+    body_off: '{"value":"off"}'
+    headers:
+      Content-Type: "application/json"
+
+sensor:
+  # {
+  #  "name":"disinfectday",
+  #  "fullname":"WWK Desinfektionstag",
+  #  "circuit":"dhw",
+  #  "index":5,
+  #  "enum":["Mo","Di","Mi","Do","Fr","Sa","So","Alle"],
+  #  "value":"Sa",
+  #  "type":"enum",
+  #  "readable":true,
+  #  "writeable":true,
+  #  "visible":true
+  # }
+  - platform: rest
+    name: "WWK Desinfektionstag"
+    resource: "http://10.1.1.147/api/thermostat/dhw.disinfectday"
+    value_template: "{{ value_json.value }}"
+    headers:
+      Content-Type: "application/json"
+
+  # {
+  # "name": "disinfecttime",
+  # "fullname": "WWK Desinfektionszeit",
+  # "circuit": "dhw",
+  # "value": 120,
+  # "type": "number",
+  # "min": 0,
+  # "max": 1431,
+  # "uom": "min",
+  # "state_class": "measurement",
+  # "device_class": "duration",
+  # "readable": true,
+  # "writeable": true,
+  # "visible": true
+  # }
+  - platform: rest
+    name: "WWK Desinfektionszeit"
+    resource: "http://10.1.1.147/api/thermostat/dhw.disinfecttime"
+    value_template: "{{ value_json.value }}"
+    unit_of_measurement: "min"
+    device_class: duration
+    headers:
+      Content-Type: "application/json"
+
+automation:
+  - id: wwk_legionellen_desinfektion_monatlich
+    alias: "WWK: Desinfektion am 1. Samstag des Monats"
+    description: "Schaltet die WWK-Desinfektion jeden ersten Samstag im Monat um 4 Uhr morgens ein."
+    trigger:
+      - platform: time
+        at: "04:00:00"
+    condition:
+      # Bedingung 1: Es muss ein Samstag sein (6 = Samstag)
+      - condition: template
+        value_template: "{{ now().strftime('%u') == '6' }}"
+      # Bedingung 2: Der Tag des Monats muss zwischen dem 1. und 7. liegen (somit ist es der erste Samstag)
+      - condition: template
+        value_template: "{{ now().day <= 7 }}"
+    action:
+      - service: switch.turn_on
+        target:
+          entity_id: switch.wwk_desinfizieren

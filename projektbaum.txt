@@ -1,0 +1,92 @@
+.
+├── app.py
+├── config
+│   ├── app_config.py
+│   ├── costs.yaml
+│   ├── disinfecting.yaml
+│   ├── field_mappings.yaml
+│   ├── __init__.py
+│   ├── lang
+│   │   └── errorcodes_de.yaml
+│   └── __pycache__
+│       ├── app_config.cpython-312.pyc
+│       └── __init__.cpython-312.pyc
+├── dashboard
+│   ├── img
+│   └── static
+│       ├── css
+│       ├── index1.html
+│       ├── index.html
+│       ├── js
+│       └── server.sh
+├── data
+│   ├── heating.db
+│   ├── heating.db.bak
+│   ├── heating_sim.db
+│   ├── history
+│   │   └── 2026-W39.csv
+│   ├── logs
+│   ├── meter_readings.yaml
+│   ├── processed
+│   ├── raw
+│   │   ├── api-boiler.json
+│   │   ├── api-system-values.json
+│   │   ├── api-syteminfo.json
+│   │   ├── api-thermostat.json
+│   │   ├── emsesp_allvalues.json
+│   │   └── gasmeter.json
+│   └── schema.sql
+├── docker-compose.yml
+├── dockerfile
+├── lib
+│   ├── calc
+│   │   ├── consumption_calc.py
+│   │   ├── cost_calc.py
+│   │   ├── error_log.py
+│   │   ├── __init__.py
+│   │   ├── __pycache__
+│   │   └── runtime_calc.py
+│   ├── core
+│   │   ├── controller.py
+│   │   ├── db_manager.py
+│   │   ├── errorcodes.py
+│   │   ├── heating_system_manager.py
+│   │   ├── history_buffer.py
+│   │   ├── history_manager.py
+│   │   ├── history_writer.py
+│   │   ├── __init__.py
+│   │   ├── live_data_builder.py
+│   │   └── __pycache__
+│   ├── dashboard_server.py
+│   ├── __init__.py
+│   ├── models
+│   │   ├── boiler.py
+│   │   ├── dhw.py
+│   │   ├── disinfection.py
+│   │   ├── gas_meter.py
+│   │   ├── heating_circuit.py
+│   │   ├── heating_snapshot.py
+│   │   ├── heating_system.py
+│   │   ├── __init__.py
+│   │   ├── operation_state.py
+│   │   ├── __pycache__
+│   │   ├── system_data.py
+│   │   └── thermostat.py
+│   ├── mqttclient.py
+│   ├── mqtt_publisher.py
+│   ├── __pycache__
+│   │   ├── dashboard_server.cpython-312.pyc
+│   │   ├── __init__.cpython-312.pyc
+│   │   ├── mqttclient.cpython-312.pyc
+│   │   ├── mqtt_publisher.cpython-312.pyc
+│   │   └── webhooks.cpython-312.pyc
+│   ├── utils
+│   │   ├── env_loader.py
+│   │   ├── field_mapper.py
+│   │   ├── flow_tracer.py
+│   │   ├── helpers.py
+│   │   ├── __init__.py
+│   │   ├── logging_setup.py
+│   │   └── __pycache__
+│   └── webhooks.py
+└─ logs
