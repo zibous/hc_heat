@@ -12,8 +12,9 @@ LABEL maintainer="Peter Siebler <peter.siebler@gmail.com>" \
       application="Heizungs Controller Anwendung" \
       version="2.0.0" \
       com.centurylinklabs.watchtower.enable="false" \
-      dockerhand.check-update="false"  \
-      dockerhand.ignore="true"
+      dockhand.check-update="false"  \
+      dockhand.ignore="true"
+
 
 WORKDIR /app
 

@@ -62,7 +62,9 @@ restart: ## Container neu starten
 	docker compose restart
 
 rebuild: ## Neu bauen und starten
-	docker compose up -d --build
+	docker compose down
+	docker compose build --no-cache
+	docker compose up -d --force-recreate
 
 logs: ## Logs anzeigen (follow)
 	docker compose logs -f

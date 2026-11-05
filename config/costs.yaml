@@ -15,7 +15,7 @@ gas:
       price_per_kwh: 0.1244
     - from: "2025-09-01"
       to: "2026-08-31"
-      price_per_kwh: 0.1164
+      price_per_kwh: 0.1250    #683,10/5467 = 0,1249496982
 
 energy:
   currency: "EUR"
