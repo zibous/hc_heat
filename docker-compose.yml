@@ -12,6 +12,7 @@ services:
       - ./logs:/app/logs
       - ./config:/app/config
       - ./dashboard:/app/dashboard
+      - ../shared_data/data/finance:/app/config/finance:ro
     ports:
       - "${DASHBOARD_PORT:-5028}:${DASHBOARD_PORT:-5028}"
     healthcheck:

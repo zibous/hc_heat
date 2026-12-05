@@ -6,7 +6,7 @@ from pathlib import Path
 from datetime import date
 from dataclasses import dataclass, field
 from typing import Optional
-
+import requests
 import yaml
 
 logger = logging.getLogger(__name__)
@@ -171,77 +171,88 @@ class AppConfig:
 
 
 def load_costs(
-    config_dir: Optional[Path] = None, ref_date: Optional[date] = None
+    costs_url: Optional[str] = None,
+    ref_date: Optional[date] = None,
+    costs_yaml: Optional[str] = None,
 ) -> CostSettings:
-    """Lädt Kosten aus costs.yaml für das aktuelle Datum.
+    """Lädt Tarife primär lokal (COSTS_YAML), Fallback per HTTP (COSTS_URL)."""
 
-    Gas:    Zeitraum 01.09. – 31.08. (periods mit from/to)
-    Energie: Kalenderjahr (periods mit year)
-    """
-    config_dir = config_dir or BASE_DIR / "config"
-    costs_file = config_dir / "costs.yaml"
-    if not costs_file.exists():
-        logger.warning("costs.yaml nicht gefunden: %s", costs_file)
-        return CostSettings()
-
+    yaml_path_str = (costs_yaml or _env("COSTS_YAML", "")).strip().strip('"').strip("'")
+    url = (costs_url or _env("COSTS_URL", "http://localhost/config/energiepreise.yaml")).strip().strip('"').strip("'")
+    gas_kwh_per_m3 = _env_float("GAS_KWH_PER_M3", 10.636)
+    currency = _env("CURRENCY", "EUR")
     today = ref_date or date.today()
 
-    try:
-        with open(costs_file, encoding="utf-8") as f:
-            data = yaml.safe_load(f) or {}
-    except Exception as e:
-        logger.error("Fehler beim Laden von costs.yaml: %s", e)
-        return CostSettings()
+    data = None
+    source_used = url
 
-    # --- Gas: passenden Zeitraum finden ---
-    gas_cfg = data.get("gas", {})
-    gas_kwh_per_m3 = float(gas_cfg.get("kwh_per_m3", 10.19))
-    currency = gas_cfg.get("currency", "EUR")
-    gas_price_kwh = 0.0
-    gas_period = ""
+    # 1. Versuch: Lokale Datei über COSTS_YAML
+    if yaml_path_str:
+        yaml_path = Path(yaml_path_str)
+        if yaml_path.is_file():
+            try:
+                data = yaml.safe_load(yaml_path.read_text(encoding="utf-8")) or {}
+                source_used = str(yaml_path)
+                logger.info("Energiepreise aus lokaler Datei geladen: %s", yaml_path)
+            except Exception as e:
+                logger.warning("Fehler beim Lesen von %s (%s) – nutze HTTP-Fallback.", yaml_path, e)
+        else:
+            logger.debug("Lokale Datei %s nicht gefunden – nutze HTTP-Fallback.", yaml_path)
 
-    for p in gas_cfg.get("periods", []):
-        p_from = date.fromisoformat(str(p["from"]))
-        p_to = date.fromisoformat(str(p["to"]))
-        if p_from <= today <= p_to:
-            gas_price_kwh = float(p.get("price_per_kwh", 0))
-            gas_period = f"{p_from} – {p_to}"
-            break
+    # 2. Versuch (Fallback): HTTP-Request über COSTS_URL
+    if data is None:
+        if not url:
+            logger.error("Weder gültige COSTS_YAML noch COSTS_URL gesetzt.")
+            return CostSettings(gas_kwh_per_m3=gas_kwh_per_m3)
+        try:
+            response = requests.get(url, timeout=3)
+            response.raise_for_status()
+            data = yaml.safe_load(response.text) or {}
+            source_used = url
+            logger.info("Energiepreise per HTTP geladen: %s", url)
+        except Exception as e:
+            logger.error("Fehler beim Laden der Energiepreise von %s: %s", url, e)
+            return CostSettings(gas_kwh_per_m3=gas_kwh_per_m3)
 
-    if not gas_period:
-        # Fallback: letzten Eintrag nehmen
-        periods = gas_cfg.get("periods", [])
-        if periods:
-            p = periods[-1]
-            gas_price_kwh = float(p.get("price_per_kwh", 0))
-            gas_period = f"{p.get('from')} – {p.get('to')} (Fallback)"
-            logger.warning("Kein Gaspreis für %s – verwende letzten Eintrag", today)
+    # Alle verfügbaren Integer-Jahre filtern (ignoriert 'perioden')
+    jahre = sorted(k for k in data.keys() if isinstance(k, int))
+    if not jahre:
+        logger.warning("Keine gültigen Jahresdaten in %s gefunden.", source_used)
+        return CostSettings(gas_kwh_per_m3=gas_kwh_per_m3)
 
-    # --- Energie: passendes Kalenderjahr finden ---
-    energy_cfg = data.get("energy", {})
-    energy_price_kwh = 0.0
-    energy_period = ""
+    # --- 1. Energie (Strom 'se'): Kalenderjahr 01.01. - 31.12. ---
+    energy_year = today.year if today.year in jahre else max(jahre)
+    energy_data = data[energy_year]
+    energy_price_kwh = float(energy_data.get("se", 0.0))
+    energy_period = (
+        str(energy_year)
+        if today.year in jahre
+        else f"{energy_year} (Fallback)"
+    )
 
-    for p in energy_cfg.get("periods", []):
-        if int(p["year"]) == today.year:
-            energy_price_kwh = float(p.get("price_per_kwh", 0))
-            energy_period = str(p["year"])
-            break
+    # --- 2. Gas ('gas' in €/m³): Periode 01.09. - 31.08. Folgejahr ---
+    target_gas_year = today.year if today.month >= 9 else today.year - 1
+    gas_year = target_gas_year if target_gas_year in jahre else max(jahre)
+    gas_data = data[gas_year]
 
-    if not energy_period:
-        periods = energy_cfg.get("periods", [])
-        if periods:
-            p = periods[-1]
-            energy_price_kwh = float(p.get("price_per_kwh", 0))
-            energy_period = f"{p['year']} (Fallback)"
-            logger.warning(
-                "Kein Energiepreis für %d – verwende letzten Eintrag", today.year
-            )
+    # Falls im gewählten Jahr kein 'gas'-Eintrag existiert, vorheriges Jahr suchen
+    if "gas" not in gas_data:
+        valid_gas_years = [y for y in jahre if y <= gas_year and "gas" in data[y]]
+        if valid_gas_years:
+            gas_year = max(valid_gas_years)
+            gas_data = data[gas_year]
+
+    gas_price_m3 = float(gas_data.get("gas", 0.0))
+    # Umrechnung €/m³ -> €/kWh, damit CostSettings.gas_price_per_m3 wieder exakt gas_price_m3 ergibt
+    gas_price_kwh = gas_price_m3 / gas_kwh_per_m3 if gas_kwh_per_m3 > 0 else 0.0
+    gas_period = f"{gas_year}-09-01 – {gas_year + 1}-08-31"
+    if gas_year != target_gas_year:
+        gas_period += " (Fallback)"
 
     logger.info(
-        "Gaspreis: %.4f €/kWh (%.3f €/m³) (%s)",
+        "Gaspreis: %.4f €/kWh (%.5f €/m³) (%s)",
         gas_price_kwh,
-        gas_price_kwh * gas_kwh_per_m3,
+        gas_price_m3,
         gas_period,
     )
     logger.info("Energiepreis: %.4f €/kWh (%s)", energy_price_kwh, energy_period)
@@ -254,6 +265,7 @@ def load_costs(
         gas_period=gas_period,
         energy_period=energy_period,
     )
+
 
 
 def load_meter_readings(

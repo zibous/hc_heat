@@ -26,3 +26,5 @@ energy:
       price_per_kwh: 0.23
     - year: 2026
       price_per_kwh: 0.24
+    - year: 2027
+      price_per_kwh: 0.1766

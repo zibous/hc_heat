@@ -6,6 +6,8 @@ FORGEJO_PORT = 3143
 FORGEJO_USER = peter
 FORGEJO_URL  = http://$(FORGEJO_IP):$(FORGEJO_PORT)/$(FORGEJO_USER)/$(PROJECT_NAME).git
 
+VENV_PIP := $(shell if [ -x .venv/bin/pip ]; then echo .venv/bin/pip; elif [ -x ../.venv/bin/pip ]; then echo ../.venv/bin/pip; else echo pip; fi)
+
 .DEFAULT_GOAL := help
 .PHONY: run once simulate test install check build up down restart rebuild logs logs-tail ps stop start shell health clean resetdb prune help
 IMAGE := hc-heat2
@@ -37,7 +39,7 @@ test: ## Offline-Tests ausführen
 	@$(PYTHON) test_offline.py
 
 install: ## Installiert Python-Abhängigkeiten
-	pip install -r requirements.txt
+	@$(VENV_PIP) install -r requirements.txt
 
 check: ## Führt Ruff + Pyright Check aus
 	@bash check.sh
