@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM hc-python-base:py312
 
 # Environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -17,11 +17,6 @@ LABEL maintainer="Peter Siebler <peter.siebler@gmail.com>" \
 
 
 WORKDIR /app
-
-# System-Abhängigkeiten
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
 
 # Python-Abhängigkeiten
 COPY requirements.txt .

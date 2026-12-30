@@ -9,7 +9,7 @@ FORGEJO_URL  = http://$(FORGEJO_IP):$(FORGEJO_PORT)/$(FORGEJO_USER)/$(PROJECT_NA
 VENV_PIP := $(shell if [ -x .venv/bin/pip ]; then echo .venv/bin/pip; elif [ -x ../.venv/bin/pip ]; then echo ../.venv/bin/pip; else echo pip; fi)
 
 .DEFAULT_GOAL := help
-.PHONY: run once simulate test install check build up down restart rebuild logs logs-tail ps stop start shell health clean resetdb prune help
+.PHONY: run once simulate test install check build-base build up down restart rebuild logs logs-tail ps stop start shell health clean resetdb prune help
 IMAGE := hc-heat2
 VERSION := 2.0.0
 
@@ -48,7 +48,10 @@ check: ## Führt Ruff + Pyright Check aus
 # Docker Commands
 # ---------------------------------------------------------
 
-build: ## Docker Image bauen
+build-base: ## Build the shared Python/OS base image
+	docker build -f ../base_image/Dockerfile.base -t hc-python-base:py312 ../base_image
+
+build: build-base ## Docker Image bauen
 	docker compose build
 
 up: ## Container starten
@@ -63,7 +66,7 @@ down: ## Container stoppen und entfernen
 restart: ## Container neu starten
 	docker compose restart
 
-rebuild: ## Neu bauen und starten
+rebuild: build-base ## Neu bauen und starten
 	docker compose down
 	docker compose build --no-cache
 	docker compose up -d --force-recreate
@@ -182,7 +185,7 @@ diff-detail: ## Zeigt inhaltliche Unterschiede zum Container
 jsbuild:
 	@echo "📦 JS & CSS Bundling via Docker & esbuild..."
 	@cp ../shared/themes/theme.css dashboard/static/css/theme.css
-	@docker run --rm -v "$$(pwd)":/app -w /app node:20-alpine sh -c "\
+	@docker run --rm -v "$$(pwd)":/app -w /app local/esbuild:0.28.2 sh -c "\
 		npx esbuild dashboard/static/js/v2/main.js --bundle --minify --sourcemap --format=esm --outfile=dashboard/static/js/v2/main.bundle.js && \
 		npx esbuild dashboard/static/css/style2.css --bundle --minify --sourcemap --outfile=dashboard/static/css/style.bundle.css"
 	@echo "✅ Fertig!"
